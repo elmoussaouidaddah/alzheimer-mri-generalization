@@ -1,4 +1,4 @@
-# Alzheimer's Disease Classification from T1-Weighted MRI
+# Cross-Cohort Generalization of 3D Deep Learning Models for Alzheimer's Disease Classification from T1-Weighted MRI
 
 This repository contains scripts for preparing T1-weighted MRI data, training
 AD-versus-cognitively-normal (CN) classifiers on ADNI, and evaluating the
@@ -13,9 +13,19 @@ or model weights.
 
 ## Requirements and installation
 
+### Tested environment
+
+- Ubuntu 24.04.5 LTS
+- Python 3.12.3
+- PyTorch 2.8.0 (CUDA 12.8)
+- NVIDIA RTX PRO 4000 Blackwell
+- NVIDIA driver 595.112.07
+
+This records the reported environment; it does not mean that every training
+run was performed on this GPU.
+
 Use a Python environment compatible with the pinned packages in
-[`requirements.txt`](requirements.txt). The supported Python, CUDA, and
-operating-system versions have not been documented yet (see TODOs below).
+[`requirements.txt`](requirements.txt).
 
 ```bash
 python3 -m venv .venv
@@ -50,19 +60,31 @@ registration, application, and data-use terms:
 The preparation script expects files under `DATA/raw_zips/`:
 
 - ADNI: a collection CSV matching `ADNI1_Complete*.csv` and a ZIP containing
-  the selected `.nii` images, under `DATA/raw_zips/ADNI/`.
+  the selected `.nii` images, under `DATA/raw_zips/ADNI/`. The CSV must contain
+  `Image Data ID`, `Subject`, `Group`, `Visit`, and `Description`. The script
+  reads the first matching collection CSV and ZIP it finds.
 - OASIS: an OASIS cross-sectional CSV and the `*disc*.tar.gz` image archives,
-  under `DATA/raw_zips/oasis/`. The script reads CSV input; confirm that the
-  data export you obtain is in a compatible CSV format.
+  under `DATA/raw_zips/oasis/`. The CSV filename must match
+  `oasis_cross*sectional-*`, end in `.csv`, and not contain `reliab`; required
+  columns are `ID` and `CDR`. `Age` and `M/F` are optional. The CSV is read
+  with semicolon separators and comma decimals. The default AD threshold is
+  `CDR >= 0.5` and can be changed with `--cdr-ad-min`.
 - NACC: the MRI ZIP files under `DATA/raw_zips/nacc/mri/` and the candidate CSV
   used by the script (default name:
   `nacc_candidates_90d_AD_CN.csv`) under `DATA/raw_zips/nacc/`. Supply a
-  different filename with `--nacc-csv` if needed.
+  different filename with `--nacc-csv` if needed. The CSV must contain
+  `NACCID`, `MRI_DATE`, and `DIAGNOSIS`; `DIAGNOSIS` must identify `AD` or
+  `CN`. MRI ZIP filenames must match the pattern implemented by the script:
+  numeric prefix, NACC subject identifier, eight-digit date, then `ni.zip`.
+  The optional `investigator_nacc75.csv` supplies age and sex when present.
+
+The ADNI collection filename used is `ADNI1_Complete_1Yr_1.5T_....csv`.
+Clinical scripts also use `CDR_21Dec2026.csv`, `MMSE.csv`, and
+`ADSP_PHC_ADNI_T1_1.0_MetaData.csv`.
 
 The script creates pseudonymous subject IDs and local ID-map CSV files in
 `DATA/manifests/`. Keep these mappings and all downloaded data local and
-excluded from version control. The exact source releases and required export
-steps for the ADNI and NACC inputs are not specified here.
+excluded from version control.
 
 ## Run order
 
@@ -126,12 +148,6 @@ python3 train.py --exp v2_mednet --arch medicalnet18 \
 python3 evaluate.py --exp v2_mednet
 ```
 
-The configured checkpoint name corresponds to the upstream
-`resnet_18_23dataset.pth` model. The upstream README describes the checkpoint
-as part of its pre-trained-model release and links to its download sources.
-Check the upstream terms that apply to the code, checkpoint, and underlying
-pretraining data before redistribution.
-
 To aggregate the five v2 compact-ResNet seeds, first run training for each
 experiment and then aggregate:
 
@@ -159,22 +175,28 @@ The MedicalNet implementation and checkpoint source are maintained by
 [Tencent/MedicalNet](https://github.com/Tencent/MedicalNet). The upstream
 project cites Chen, Ma, and Zheng, “Med3D: Transfer Learning for 3D Medical
 Image Analysis” ([arXiv:1904.00625](https://arxiv.org/abs/1904.00625)).
-This repository does not include or redistribute the pretrained checkpoint.
 
-## Citation
+### Pretrained weights
 
-See [`CITATION.cff`](CITATION.cff) for the software citation. The publication
-or DOI associated with this repository has not been provided.
+The `v2_mednet` experiments are initialized from the MedicalNet checkpoint
+`resnet_18_23dataset.pth`. This file is not redistributed here. Download it
+from the official repository (https://github.com/Tencent/MedicalNet) and
+place it in `pretrained/`.
 
-## TODO
+MedicalNet is released under the MIT License. The pretraining datasets are
+not distributed here and remain subject to their own terms. The MIT License
+of this repository covers only our code, not third-party weights or data.
 
-- Document the tested Python, operating-system, and CUDA versions and verify a
-  clean installation from the listed dependencies.
-- Record the exact ADNI and NACC source releases, exports, and input-file
-  preparation steps expected by `prepare_data.py`.
-- Confirm the OASIS-1 CSV export compatible with the script's current input
-  reader.
-- Confirm the applicable redistribution terms for the MedicalNet checkpoint
-  and pretrained dataset.
-- Add the public repository URL and any publication or DOI to the citation
-  metadata when available.
+If you use these weights, please cite:
+Chen S, Ma K, Zheng Y. Med3D: Transfer Learning for 3D Medical Image
+Analysis. arXiv:1904.00625, 2019.
+
+### Citation
+
+If you use this code, please cite this repository using the metadata in
+`CITATION.cff`. The associated article is in preparation. Its reference and
+the archived software DOI will be added here once available.
+
+This release is version 1.0.0, dated 2026-12-23, and is licensed under the MIT
+License; see [`LICENSE`](LICENSE). Dataset access and third-party checkpoint
+terms are separate from this software license.
