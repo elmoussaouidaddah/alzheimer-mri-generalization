@@ -1,0 +1,20 @@
+{
+ "base": "DATA",
+ "root": "ALZHEIMER_RESEARCH",
+ "exp": "v2_mednet_s4",
+ "folds": 5,
+ "only_folds": null,
+ "test_frac": 0.15,
+ "epochs": 60,
+ "patience": 15,
+ "bs": 8,
+ "lr": 0.0003,
+ "wd": 0.01,
+ "width": 16,
+ "seed": 4,
+ "arch": "medicalnet18",
+ "pretrained": "pretrained/resnet_18_23dataset.pth",
+ "no_tta": false,
+ "proc": "processed_v2",
+ "predict_only": null
+}

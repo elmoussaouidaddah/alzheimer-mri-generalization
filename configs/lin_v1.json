@@ -1,0 +1,10 @@
+{
+ "arch": "pca_logreg",
+ "like": "r18_v1",
+ "proc": "processed",
+ "pool": 4,
+ "ncomp": 100,
+ "seed": 0,
+ "folds": 5,
+ "width": 0
+}

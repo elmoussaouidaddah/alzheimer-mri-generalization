@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "Alzheimer's Disease Classification from T1-Weighted MRI"
+type: software
+version: 1.0.0
+authors:
+  - family-names: Elmoussaoui
+    given-names: Daddah
+    affiliation: "CED, Faculté des Sciences, Kénitra"
+    orcid: "https://orcid.org/0009-0004-1344-0360"
