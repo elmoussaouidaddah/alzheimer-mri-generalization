@@ -18,9 +18,9 @@ MNI, pas de retrait du crâne. À documenter dans l'article ; la v2 les ajoutera
 Le journal ne contient que des comptes. Les noms de fichiers sont des uid pseudonymisés.
 
 Exemples :
-  python3.13 preprocess.py --limit 5 --qc 2       # test rapide sur 5 sujets
-  python3.13 preprocess.py --workers 8            # tout, en parallèle
-  python3.13 preprocess.py --cohorts ADNI OASIS
+  python3 preprocess.py --limit 5 --qc 2       # test rapide sur 5 sujets
+  python3 preprocess.py --workers 8            # tout, en parallèle
+  python3 preprocess.py --cohorts ADNI OASIS
 """
 import argparse
 import os

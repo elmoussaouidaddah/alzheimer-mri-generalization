@@ -17,31 +17,31 @@ or model weights.
 
 - Ubuntu 24.04.5 LTS
 - Python 3.12.3
-- PyTorch 2.8.0 (CUDA 12.8)
+- PyTorch 2.8.0+cu128 (CUDA 12.8)
 - NVIDIA RTX PRO 4000 Blackwell
 - NVIDIA driver 595.112.07
 
 This records the reported environment; it does not mean that every training
 run was performed on this GPU.
 
-Use a Python environment compatible with the pinned packages in
-[`requirements.txt`](requirements.txt).
+[`requirements.txt`](requirements.txt) pins the direct dependencies.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
-python -m pip install nibabel matplotlib
 ```
 
-`nibabel` is used by the MRI preprocessing and Grad-CAM scripts; `matplotlib`
-is used for plots. For the v2 preprocessing pipeline, install its additional
-dependencies:
+The v2 preprocessing pipeline also needs HD-BET, which is installed separately
+(its version is not pinned here):
 
 ```bash
-python -m pip install SimpleITK nilearn hd-bet nnunetv2
+python -m pip install hd-bet nnunetv2
 ```
+
+HD-BET downloads its weights on first use. The runs in this project used the
+`release_2.0.0` weights.
 
 `preprocess_v2.py` defaults to HD-BET on CUDA; use `--device cpu` if running
 without CUDA. The commands below assume they are run from the repository root.
@@ -62,7 +62,8 @@ The preparation script expects files under `DATA/raw_zips/`:
 - ADNI: a collection CSV matching `ADNI1_Complete*.csv` and a ZIP containing
   the selected `.nii` images, under `DATA/raw_zips/ADNI/`. The CSV must contain
   `Image Data ID`, `Subject`, `Group`, `Visit`, and `Description`. The script
-  reads the first matching collection CSV and ZIP it finds.
+  reads the first matching collection CSV and ZIP in alphabetical order, so
+  keep only one of each in this folder.
 - OASIS: an OASIS cross-sectional CSV and the `*disc*.tar.gz` image archives,
   under `DATA/raw_zips/oasis/`. The CSV filename must match
   `oasis_cross*sectional-*`, end in `.csv`, and not contain `reliab`; required
@@ -78,13 +79,19 @@ The preparation script expects files under `DATA/raw_zips/`:
   numeric prefix, NACC subject identifier, eight-digit date, then `ni.zip`.
   The optional `investigator_nacc75.csv` supplies age and sex when present.
 
-The ADNI collection filename used is `ADNI1_Complete_1Yr_1.5T_....csv`.
+ADNI images come from the standardized collection "ADNI1: Complete 1Yr 1.5T"
+(LONI IDA). The final AD/CN cohort contains 328 subjects, with one image each.
+These images were already preprocessed by ADNI (N3 and scaling and, for many
+scans, GradWarp and B1 correction) before our own pipeline was applied. For
+OASIS-1, the script extracts the first raw MPRAGE scan (`mpr-1` under `RAW`).
+
 Clinical scripts also use `CDR_21Dec2026.csv`, `MMSE.csv`, and
 `ADSP_PHC_ADNI_T1_1.0_MetaData.csv`.
 
 The script creates pseudonymous subject IDs and local ID-map CSV files in
-`DATA/manifests/`. Keep these mappings and all downloaded data local and
-excluded from version control.
+`DATA/manifests/`. The IDs are unsalted hashes of the original identifiers and
+can be recomputed from them, so treat them as identifiers: never share the
+mappings, split files, per-subject predictions, or QC images that contain them.
 
 ## Run order
 
@@ -149,7 +156,7 @@ python3 evaluate.py --exp v2_mednet
 ```
 
 To aggregate the five v2 compact-ResNet seeds, first run training for each
-experiment and then aggregate:
+experiment, evaluate each one, and then aggregate:
 
 ```bash
 python3 train.py --exp v2_r18 --seed 0 --proc processed_v2
@@ -157,8 +164,13 @@ python3 train.py --exp v2_r18_s1 --seed 1 --proc processed_v2
 python3 train.py --exp v2_r18_s2 --seed 2 --proc processed_v2
 python3 train.py --exp v2_r18_s3 --seed 3 --proc processed_v2
 python3 train.py --exp v2_r18_s4 --seed 4 --proc processed_v2
+for e in v2_r18 v2_r18_s1 v2_r18_s2 v2_r18_s3 v2_r18_s4; do
+  python3 evaluate.py --exp "$e"
+done
 python3 aggregate.py --exps v2_r18 v2_r18_s1 v2_r18_s2 v2_r18_s3 v2_r18_s4 --out v2_5graines
 ```
+
+`--seed` changes both the initialization and the ADNI split.
 
 Other analyses are available as separate scripts, including calibration,
 subgroup summaries, paired comparisons, and Grad-CAM group maps. They consume
@@ -197,6 +209,6 @@ If you use this code, please cite this repository using the metadata in
 `CITATION.cff`. The associated article is in preparation. Its reference and
 the archived software DOI will be added here once available.
 
-This release is version 1.0.0, dated 2026-12-23, and is licensed under the MIT
+This release is version 1.0.0 and is licensed under the MIT
 License; see [`LICENSE`](LICENSE). Dataset access and third-party checkpoint
 terms are separate from this software license.

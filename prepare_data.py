@@ -111,8 +111,8 @@ def process_adni(base, dry):
     if not adni_dir:
         say("[ADNI] dossier raw_zips/ADNI introuvable -> ignore")
         return None
-    csvs = glob.glob(os.path.join(adni_dir, "ADNI1_Complete*.csv"))
-    zips = glob.glob(os.path.join(adni_dir, "*.zip"))
+    csvs = sorted(glob.glob(os.path.join(adni_dir, "ADNI1_Complete*.csv")))
+    zips = sorted(glob.glob(os.path.join(adni_dir, "*.zip")))
     if not csvs or not zips:
         say("[ADNI] CSV de collection ou zip introuvable -> ignore")
         return None

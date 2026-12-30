@@ -15,8 +15,8 @@ Sorties (dans --root/experiments/<exp>/) :
 Le journal ne contient que des comptes et des métriques agrégées.
 
 Exemples :
-  python3.13 train.py --exp r18_v1                       # 5 plis, 60 époques
-  python3.13 train.py --exp debug --epochs 3 --folds 2   # essai rapide
+  python3 train.py --exp r18_v1                       # 5 plis, 60 époques
+  python3 train.py --exp debug --epochs 3 --folds 2   # essai rapide
 Reprise : un pli dont preds_fold<k>.csv existe est sauté.
 """
 import argparse

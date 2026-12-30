@@ -13,8 +13,8 @@ Règles :
   * --age-min / --age-max : analyse de sensibilité sur une tranche d'âge commune.
 
 Exemples :
-  python3.13 evaluate.py --exp r18_v1
-  python3.13 evaluate.py --exp r18_v1 --age-min 60 --age-max 90
+  python3 evaluate.py --exp r18_v1
+  python3 evaluate.py --exp r18_v1 --age-min 60 --age-max 90
 """
 import argparse
 import glob
