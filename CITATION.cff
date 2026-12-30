@@ -3,6 +3,7 @@ message: "If you use this software, please cite it as below."
 title: "Cross-Cohort Generalization of 3D Deep Learning Models for Alzheimer's Disease Classification from T1-Weighted MRI"
 type: software
 version: 1.0.0
+doi: 10.5281/zenodo.25804865
 authors:
   - family-names: Elmoussaoui
     given-names: Daddah

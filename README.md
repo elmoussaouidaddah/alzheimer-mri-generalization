@@ -206,8 +206,10 @@ Analysis. arXiv:1904.00625, 2019.
 ### Citation
 
 If you use this code, please cite this repository using the metadata in
-`CITATION.cff`. The associated article is in preparation. Its reference and
-the archived software DOI will be added here once available.
+`CITATION.cff`. The code is archived on Zenodo:
+[10.5281/zenodo.25804865](https://doi.org/10.5281/zenodo.25804865).
+The associated article is in preparation. Its reference will be added here
+once available.
 
 This release is version 1.0.0 and is licensed under the MIT
 License; see [`LICENSE`](LICENSE). Dataset access and third-party checkpoint
