@@ -29,7 +29,7 @@ import pandas as pd
 import SimpleITK as sitk
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import preprocess_v2 as P  # noqa: E402  (fonctions N4, HD-BET, recalage de v2, inchangees)
+import preprocess_v2 as P
 
 
 def register_nobet(args):
@@ -47,7 +47,7 @@ def register_nobet(args):
         vol_l = float(sitk.GetArrayFromImage(msk).sum()) * float(np.prod(msk.GetSpacing())) / 1e6
         if vol_l < 0.5 or vol_l > 2.5:
             raise ValueError(f"volume cerveau implausible ({vol_l:.2f} L)")
-        moving2 = P.to_iso(bet, 2.0)  # recalage estime sur le cerveau, comme v2
+        moving2 = P.to_iso(bet, 2.0)
         ref = P.ref_grid()
         best = None
         for mode in (sitk.CenteredTransformInitializerFilter.MOMENTS,
@@ -168,7 +168,6 @@ def main():
     if len(okl):
         print(f"dice : mediane {okl['dice'].median():.3f} | min {okl['dice'].min():.3f}")
         print(f"correlation au gabarit (ncc) : mediane {okl['ncc'].median():.3f} | min {okl['ncc'].min():.3f}")
-    # controle : meme alignement que v2 ? (ecarts agreges, sans identifiant)
     try:
         v2 = pd.read_csv(os.path.join(a.base, "processed_v2", "preprocess_v2_log.csv"))
         m = okl.merge(v2[v2["status"] == "ok"], on="uid", suffixes=("", "_v2"))

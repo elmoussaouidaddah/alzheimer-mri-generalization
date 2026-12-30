@@ -6,7 +6,6 @@ tools/
 logs/
 *.log
 
-# Images and derived visualizations
 images/
 *.png
 *.jpg
@@ -26,7 +25,6 @@ images/
 *.npy
 *.npz
 
-# Tabular exports and archives
 *.zip
 *.tar
 *.tar.gz
@@ -40,7 +38,6 @@ images/
 *.tsv
 *.xlsx
 
-# Model weights and checkpoints
 *.pt
 *.pth
 *.ckpt
@@ -51,7 +48,6 @@ images/
 *.weights
 *.onnx
 
-# Credentials, keys, and local environments
 .env
 .env.*
 *.pem

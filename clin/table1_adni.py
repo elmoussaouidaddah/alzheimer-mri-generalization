@@ -1,17 +1,4 @@
 #!/usr/bin/env python3
-"""ADNI-1 aggregates: scanner manufacturer, model, field strength and MMSE per class.
-
-Run ON THE POD (it needs id_map_ADNI.csv). Prints and writes ONLY aggregates.
-
-    python3 table1_adni.py --manifests DATA/manifests \
-        --meta ADSP_PHC_ADNI_T1_1.0_MetaData.csv \
-        --mmse MMSE.csv \
-        --collection ADNI1_Complete_1Yr_1.5T_<...>.csv
---meta       : "ADNI Meta Data for U24 Phase 1 T1 Release" (LONIUID, MANUFACTURER, MANUFACTURERMODELNAME, MAGNETICFIELDSTRENGTH)
---mmse       : "Mini Mental State Exam" table (PTID, EXAMDATE, MMSCORE)
---collection : the ADNI1_Complete image collection csv (Image Data ID, Subject, Acq Date)
-Any of the three may be omitted.
-"""
 import argparse, os, re
 import numpy as np
 import pandas as pd
@@ -44,7 +31,6 @@ def counts(g, c):
     return "; ".join(f"{k}={v}" for k, v in g[c].astype(str).value_counts(dropna=False).sort_index().items())
 
 
-# ---- scanner metadata ---------------------------------------------------
 if a.meta:
     t = pd.read_csv(a.meta, low_memory=False)
     need = [c for c in ("LONIUID", "MANUFACTURER", "MANUFACTURERMODELNAME", "MAGNETICFIELDSTRENGTH") if c in t.columns]
@@ -61,7 +47,6 @@ if a.meta:
                 r[k + "_counts"] = counts(g, c)
         rows.append(r)
 
-# ---- MMSE at the MRI visit -----------------------------------------------
 if a.mmse and a.collection:
     col = pd.concat([pd.read_csv(f) for f in a.collection], ignore_index=True)
     col["_img"] = col["Image Data ID"].map(digits)

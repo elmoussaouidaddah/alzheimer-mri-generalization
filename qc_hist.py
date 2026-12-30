@@ -1,22 +1,4 @@
 #!/usr/bin/env python3
-"""Per-cohort histogram of the template-correlation QC score. Output = counts only.
-
-No subject identifier, file name or image is written or printed.
-
-Example (on the pod, adapt the globs to where the preprocessed v2 images are):
-    python qc_hist.py \
-        --template /path/to/mni_template_128.nii.gz \
-        --cohort ADNI="/path/to/v2/ADNI/*.nii.gz" \
-        --cohort OASIS="/path/to/v2/OASIS/*.nii.gz" \
-        --cohort NACC="/path/to/v2/NACC/*.nii.gz" \
-        --out qc_hist_counts.csv
-
-IMPORTANT: ncc() below is a plain Pearson correlation between the image and the template
-inside the template's brain (template > 0). If evaluate.py computes the score differently,
-replace ncc() with that function (e.g. `from evaluate import <name> as ncc`).
-Built-in check: with the study's rule (cut-off 0.2) you should read
-"below cut-off: 0 / 0 / 2" for ADNI / OASIS / NACC. Another count means another definition.
-"""
 import argparse, glob
 import numpy as np
 import nibabel as nib
@@ -38,7 +20,7 @@ def ncc(img):
     return float(np.corrcoef(x, t)[0, 1])
 
 
-edges = np.round(np.arange(-0.2, 1.0001, 0.02), 2)          # 60 bins; values < -0.2 go in the first bin
+edges = np.round(np.arange(-0.2, 1.0001, 0.02), 2)
 rows, n_below = [], {}
 for spec in a.cohort:
     name, pattern = spec.split("=", 1)

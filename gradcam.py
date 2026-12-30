@@ -31,7 +31,6 @@ from train import Net, load_set
 
 
 def grid_coords(n, v=1.5, center=(0.0, -18.0, 18.0)):
-    """Coordonnées MNI (mm) des centres de voxels : axes (droite, antérieur, supérieur), comme preprocess_v2."""
     ax = [c + v * (np.arange(n) - (n - 1) / 2.0) for c in center]
     return np.meshgrid(*ax, indexing="ij")
 
@@ -47,10 +46,9 @@ def _resampled_labels(img, n, gx, gy, gz):
 
 
 def build_rois(n, gx, gy, gz, data_dir):
-    """Régions d'intérêt sur la grille de 128^3 : atlas AAL3 (ou Harvard-Oxford) si possible, sinon boîtes."""
     import nibabel as nib
     from nilearn import datasets
-    try:  # 1) AAL3 : hippocampe, amygdale, thalamus, noyaux gris centraux, cervelet
+    try:
         at = datasets.fetch_atlas_aal(data_dir=data_dir)
         img = at.maps if hasattr(at.maps, "get_fdata") else nib.load(at.maps)
         lab = _resampled_labels(img, n, gx, gy, gz)
@@ -67,7 +65,7 @@ def build_rois(n, gx, gy, gz, data_dir):
         print("atlas AAL3 : régions introuvables", flush=True)
     except Exception as e:
         print(f"atlas AAL3 indisponible ({type(e).__name__}: {str(e)[:80]})", flush=True)
-    try:  # 2) Harvard-Oxford
+    try:
         atlas = datasets.fetch_atlas_harvard_oxford("sub-maxprob-thr25-1mm", data_dir=data_dir)
         img = atlas.maps if hasattr(atlas.maps, "get_fdata") else nib.load(atlas.maps)
         lab = _resampled_labels(img, n, gx, gy, gz)
@@ -129,7 +127,7 @@ def main():
         m = Net(cfg["width"]).to(dev)
         m.load_state_dict(torch.load(os.path.join(exp, f"fold{k}", "best.pt"), map_location=dev))
         models.append(m.eval())
-    layer_idx = 2 * a.stage - 1  # sortie du 2e bloc de l'étage
+    layer_idx = 2 * a.stage - 1
     print(f"appareil {dev} | {len(models)} réseaux | étage {a.stage}", flush=True)
 
     tab = pd.read_csv(os.path.join(a.base, "manifests", "subjects_table.csv"))

@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""ADNI-1 global CDR (0 / 0.5 / >=1) per class at the visit closest to the MRI. Run ON THE POD.
-Prints and writes aggregates only.
-    python3 cdr_adni.py --cdr CDR_<date>.csv --collection ADNI1_Complete_*.csv
-Field names are detected: PTID (or none -> RID not supported), date VISDATE/EXAMDATE/USERDATE, score CDGLOBAL.
-"""
 import argparse, os, re
 import pandas as pd
 ap = argparse.ArgumentParser()

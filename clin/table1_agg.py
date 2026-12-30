@@ -1,20 +1,4 @@
 #!/usr/bin/env python3
-"""Table 1 aggregates (age, sex, MMSE, CDR, field strength, scanner maker) per cohort and class.
-
-Prints and writes ONLY aggregates (counts, means, SDs, test results). No identifier is printed.
-
-Step A - list the column names of a metadata file (no values):
-    python table1_agg.py --columns meta_adni.csv
-
-Step B - one call per cohort (use "-" for a column you do not have):
-    python table1_agg.py --name ADNI --meta meta_adni.csv --id RID_COL --keep split.csv \
-        --label LABEL_COL --ad-values AD,1,Dementia --age AGE_COL --sex SEX_COL \
-        --mmse MMSE_COL --cdr CDR_COL --field FIELD_COL --vendor VENDOR_COL --out table1_ADNI.csv
-
---keep : a split.csv (columns uid, role) so that only the study subjects are counted; --id is the
-         metadata column that equals uid. If your metadata is already restricted to the study subjects, omit --keep.
-Label values listed in --ad-values (case-insensitive) = AD; every other value = CN.
-"""
 import argparse
 import numpy as np
 import pandas as pd
@@ -67,7 +51,6 @@ for cls, g in list(d.groupby("_cls")) + [("All", d)]:
     rows.append(r)
 out = pd.DataFrame(rows)
 
-# AD vs CN tests
 tests = []
 A, C = d[d._cls == "AD"], d[d._cls == "CN"]
 for key, c in [("age", a.age), ("mmse", a.mmse)]:

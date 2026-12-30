@@ -1,15 +1,4 @@
 #!/usr/bin/env python3
-"""Clinical aggregates (MMSE, CDR, field strength, NACC label check) per cohort and class.
-
-Run ON THE POD (it needs id_map_*.csv, which never leaves the pod). Prints and writes
-ONLY aggregates (counts, means, SDs). No identifier is printed or written.
-
-    python3 table1_clin.py --manifests DATA/manifests \
-        --oasis oasis_cross-sectional-XXXX.csv \
-        --nacc-mri <csv with NACCID, MRI_DATE, DIAGNOSIS>.csv \
-        --nacc-inv investigator_nacc75.csv \
-        --adnimerge ADNIMERGE.csv            # optional
-"""
 import argparse, os, re
 import numpy as np
 import pandas as pd
@@ -50,7 +39,7 @@ def summarize(d, coh, mmse=None, cdr=None, field=None):
         r = {"cohort": coh, "class": cls, "n": len(g)}
         if mmse:
             x = pd.to_numeric(g[mmse], errors="coerce")
-            x = x.where((x >= 0) & (x <= 30))  # NACC/ADNI codes above 30 = missing
+            x = x.where((x >= 0) & (x <= 30))
             r.update(mmse_mean=round(x.mean(), 2), mmse_sd=round(x.std(), 2), mmse_n_missing=int(x.isna().sum()))
         if cdr:
             r["cdr_counts"] = "; ".join(f"{k}={v}" for k, v in g[cdr].astype(str).value_counts(dropna=False).sort_index().items())
@@ -59,7 +48,6 @@ def summarize(d, coh, mmse=None, cdr=None, field=None):
         rows.append(r)
 
 
-# ---- OASIS-1 -------------------------------------------------------------
 if a.oasis:
     o = pd.read_csv(a.oasis, sep=";", decimal=",")
     if o.shape[1] == 1:
@@ -68,7 +56,6 @@ if a.oasis:
     print("OASIS: matched", int(d["MMSE"].notna().sum()), "MMSE of", len(d))
     summarize(d, "OASIS", "MMSE", "CDR")
 
-# ---- NACC ----------------------------------------------------------------
 if a.nacc_mri and a.nacc_inv:
     c = pd.read_csv(a.nacc_mri)
     c["_d8"] = c["MRI_DATE"].map(d8)
@@ -89,13 +76,13 @@ if a.nacc_mri and a.nacc_inv:
         parts.append(ch[ch["NACCID"].astype(str).isin(ids)])
     inv = pd.concat(parts)
     inv["NACCID"] = inv["NACCID"].astype(str)
-    if "NACCVNUM" in n.columns:  # visit chosen when the AD/CN label file was built
+    if "NACCVNUM" in n.columns:
         n["NACCVNUM"] = pd.to_numeric(n["NACCVNUM"], errors="coerce")
         inv["NACCVNUM"] = pd.to_numeric(inv["NACCVNUM"], errors="coerce")
         d = n.merge(inv.drop_duplicates(["NACCID", "NACCVNUM"]).rename(columns={"NACCID": "original_id"}),
                     on=["original_id", "NACCVNUM"], how="left", suffixes=("", "_inv"))
         print("NACC: visit taken from NACCVNUM of the label file")
-    else:  # nearest visit date
+    else:
         inv["_vd"] = pd.to_datetime(inv["VISITDATE"], errors="coerce")
         n["_md"] = pd.to_datetime(n["ref"], format="%Y%m%d", errors="coerce")
         j = n.merge(inv.rename(columns={"NACCID": "original_id"}), on="original_id", how="left")
@@ -104,7 +91,7 @@ if a.nacc_mri and a.nacc_inv:
         print("NACC: NO NACCVNUM in label file; nearest visit date used. Gap in days (median, max):",
               float(d["_gap"].median()), float(d["_gap"].max()))
     summarize(d, "NACC", "NACCMMSE", "CDRGLOB")
-    for v in ("NACCMMSE", "NACCMOCA"):  # which cognitive screen exists at the MRI visit (counts only)
+    for v in ("NACCMMSE", "NACCMOCA"):
         if v in d.columns:
             x = pd.to_numeric(d[v], errors="coerce")
             cat = pd.cut(x, [-1e9, -0.5, 30.5, 87.5, 1e9], labels=["<0 (missing code)", "0-30 valid", "31-87", ">=88 (not-done code)"]).astype(str)
@@ -112,13 +99,11 @@ if a.nacc_mri and a.nacc_inv:
             print(pd.crosstab(d["group"], cat).to_string())
             ok = x.where((x >= 0) & (x <= 30))
             print(v, "valid score count/mean/sd by group:", ok.groupby(d["group"]).agg(["count", "mean", "std"]).round(2).to_dict("index"))
-    # empirical check of the label definition (counts only)
     for v in ("NACCUDSD", "NACCALZD", "NACCETPR"):
         if v in d.columns:
             print(f"\nNACC label check: group x {v}")
             print(pd.crosstab(d["group"], d[v].astype(str)).to_string())
 
-# ---- ADNI ----------------------------------------------------------------
 if a.adnimerge:
     am = pd.read_csv(a.adnimerge, low_memory=False)
     d = load("ADNI")

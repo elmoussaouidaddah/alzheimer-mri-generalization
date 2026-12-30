@@ -1,19 +1,4 @@
 #!/usr/bin/env python3
-"""Demographic baselines (age alone; age + sex) for AD vs CN, and software versions.
-
-Run ON THE POD (it reads subjects_*.csv). Prints and writes ONLY aggregates:
-AUCs with bootstrap intervals and ROC curve coordinates of age alone.
-
-    pip install --break-system-packages pandas numpy scikit-learn scipy
-    python3 age_sex_baseline.py --manifests DATA/manifests --out clin
-
-Models
-  A  age alone, used directly as the score (AD participants are older), no fitting.
-  B  logistic regression on age + sex, fitted on ADNI-1 only and applied unchanged to OASIS-1 and NACC
-     (the same protocol as the networks).
-  C  logistic regression on age + sex, fitted and evaluated inside each external cohort by repeated
-     stratified 5-fold cross-validation (a demographic ceiling for that cohort, not a transfer result).
-"""
 import argparse, os, platform, shutil, subprocess, sys
 import numpy as np
 import pandas as pd
@@ -25,7 +10,6 @@ ap.add_argument("--boot", type=int, default=2000)
 a = ap.parse_args()
 os.makedirs(a.out, exist_ok=True)
 
-# ---- versions (for the manuscript's software statement) ------------------------
 print("python", sys.version.split()[0], "| platform", platform.platform())
 for m in ("numpy", "pandas", "scipy", "sklearn", "torch", "monai", "nibabel", "SimpleITK", "ants"):
     try:
@@ -85,11 +69,8 @@ print("standardised coefficients (age, female):", np.round(model[-1].coef_[0], 3
 for coh in ("OASIS", "NACC"):
     x = d[(d.cohort == coh) & d.age.notna() & d.female.notna()]
     y = x["label"].values
-    # A: age alone
     sa = x["age"].values
-    # B: ADNI-trained age+sex
     sb = model.predict_proba(x[["age", "female"]])[:, 1]
-    # C: within-cohort repeated CV
     cv = RepeatedStratifiedKFold(n_splits=5, n_repeats=20, random_state=0)
     acc = np.zeros(len(x)); cnt = np.zeros(len(x))
     X = x[["age", "female"]].values

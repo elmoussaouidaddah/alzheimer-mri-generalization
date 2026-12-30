@@ -25,8 +25,6 @@ from sklearn.metrics import roc_auc_score
 
 
 def qc_excluded(base, min_ncc, proc="processed_v2"):
-    """Sujets exclus par la règle qualité : corrélation avec le gabarit (ncc) < min_ncc dans le journal du
-    prétraitement v2. Renvoie l'ensemble des identifiants (jamais affichés) et affiche seulement des comptes."""
     if min_ncc is None:
         return set()
     lg = pd.read_csv(os.path.join(base, proc, "preprocess_v2_log.csv"))
@@ -56,7 +54,7 @@ def load(root, exps, cohort, excl=frozenset()):
     for d in dfs[1:]:
         assert d.index.equals(uids), "sujets différents entre expériences"
     y = dfs[0]["label"].to_numpy().astype(int)
-    return uids, y, np.stack([d["prob"].to_numpy() for d in dfs])  # (n_exp, n_sujets)
+    return uids, y, np.stack([d["prob"].to_numpy() for d in dfs])
 
 
 def mean_auc(y, P):

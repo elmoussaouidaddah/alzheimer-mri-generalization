@@ -35,7 +35,6 @@ from nibabel.processing import resample_to_output
 from scipy import ndimage as ndi
 
 
-# ----------------------------------------------------------------------------
 def otsu(x, bins=256):
     hist, edges = np.histogram(x, bins=bins)
     centers = (edges[:-1] + edges[1:]) / 2.0
@@ -58,9 +57,6 @@ def load_3d(path):
     arr = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
     affine = img.affine
     if path.lower().endswith((".img", ".hdr")):
-        # OASIS-1 brut (Analyze) : l'en-tete ne donne AUCUNE orientation fiable.
-        # Axes du tableau : 0 = anterieur, 1 = superieur, 2 = gauche-droite
-        # (acquisition sagittale 256x256x128). On construit l'affine RAS+ correspondant.
         z = img.header.get_zooms()[:3]
         affine = np.array([[0.0, 0.0, z[2], 0.0],
                            [z[0], 0.0, 0.0, 0.0],
@@ -81,13 +77,11 @@ def head_mask(data):
         raise ValueError("masque vide")
     sizes = ndi.sum(m, lab, index=np.arange(1, n + 1))
     m = lab == (1 + int(np.argmax(sizes)))
-    # trous remplis coupe par coupe (plus robuste que le 3D si le crane est ouvert)
     m = ndi.binary_fill_holes(m)
     return m
 
 
 def window_copy(src, start, size):
-    """Copie src dans un cube vide size^3, en démarrant à 'start' (peut être négatif)."""
     out = np.zeros((size, size, size), dtype=np.float32)
     s_lo = [max(0, s) for s in start]
     d_lo = [max(0, -s) for s in start]
@@ -116,13 +110,13 @@ def process_one(args):
         data = np.clip(data, lo, hi)
         mu, sd = data[mask].mean(), data[mask].std() + 1e-6
         data = (data - mu) / sd
-        data[~mask] = (lo - mu) / sd  # fond = valeur basse constante
+        data[~mask] = (lo - mu) / sd
 
         xs = np.where(mask.any(axis=(1, 2)))[0]
         ys = np.where(mask.any(axis=(0, 2)))[0]
         zs = np.where(mask.any(axis=(0, 1)))[0]
         cx, cy, ztop = (xs[0] + xs[-1]) // 2, (ys[0] + ys[-1]) // 2, zs[-1]
-        start = (cx - size // 2, cy - size // 2, ztop - size + 1 + 4)  # 4 voxels de marge au-dessus
+        start = (cx - size // 2, cy - size // 2, ztop - size + 1 + 4)
         bg = (lo - mu) / sd
         vol = window_copy(data - bg, start, size) + bg
         if not np.isfinite(vol).all():
@@ -132,7 +126,7 @@ def process_one(args):
         np.save(tmp, vol.astype(np.float16))
         os.replace(tmp, dst)
         return uid, "ok", "", time.time() - t0
-    except Exception as e:  # une image defectueuse ne doit pas arreter le lot
+    except Exception as e:
         return uid, "erreur", f"{type(e).__name__}: {str(e)[:80]}", time.time() - t0
 
 

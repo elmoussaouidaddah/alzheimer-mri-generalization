@@ -34,9 +34,6 @@ from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedKFold, train_test_split
 
 
-# ----------------------------------------------------------------------------
-# modèle : petit ResNet 3D
-# ----------------------------------------------------------------------------
 class Block(nn.Module):
     def __init__(self, cin, cout, stride):
         super().__init__()
@@ -73,11 +70,7 @@ class Net(nn.Module):
         return self.head(self.layers(self.stem(x)))
 
 
-# ----------------------------------------------------------------------------
-# modèle de comparaison : ResNet-18 3D de MedicalNet (Chen et al. 2019), préentraîné
-# (architecture reproduite à l'identique : shortcut de type A, dilatation 2 et 4
-#  dans les étages 3 et 4 ; les noms des paramètres suivent le dépôt MedicalNet)
-# ----------------------------------------------------------------------------
+# Architecture adapted from MedicalNet (Chen et al., 2019; MIT License): https://github.com/Tencent/MedicalNet
 class MNBlock(nn.Module):
     def __init__(self, cin, cout, stride=1, dilation=1):
         super().__init__()
@@ -91,7 +84,7 @@ class MNBlock(nn.Module):
         y = F.relu(self.bn1(self.conv1(x)), inplace=True)
         y = self.bn2(self.conv2(y))
         r = x
-        if self.stride != 1 or self.cin != self.cout:  # shortcut type A (sans paramètre)
+        if self.stride != 1 or self.cin != self.cout:
             r = F.avg_pool3d(x, 1, self.stride)
             r = torch.cat([r, torch.zeros(r.size(0), self.cout - self.cin, *r.shape[2:],
                                           device=r.device, dtype=r.dtype)], 1)
@@ -104,7 +97,7 @@ class MedicalNet18(nn.Module):
         self.conv1 = nn.Conv3d(1, 64, 7, 2, 3, bias=False)
         self.bn1 = nn.BatchNorm3d(64)
         self.maxpool = nn.MaxPool3d(3, 2, 1)
-        cfg = [(64, 1, 1), (128, 2, 1), (256, 1, 2), (512, 1, 4)]  # (canaux, stride, dilatation)
+        cfg = [(64, 1, 1), (128, 2, 1), (256, 1, 2), (512, 1, 4)]
         cin, layers = 64, []
         for c, st, di in cfg:
             layers.append(nn.Sequential(MNBlock(cin, c, st, di), MNBlock(c, c, 1, di)))
@@ -120,8 +113,6 @@ class MedicalNet18(nn.Module):
 
 
 def load_medicalnet(model, path):
-    """Charge les poids MedicalNet (fichier .pth). Refuse de continuer si trop peu de
-    paramètres correspondent (le nom des clés d'un fichier mal choisi ne doit pas passer en silence)."""
     ck = torch.load(path, map_location="cpu")
     sd = ck.get("state_dict", ck)
     sd = {k.replace("module.", "", 1): v for k, v in sd.items()}
@@ -146,11 +137,7 @@ def make_model(args):
     return Net(args.width)
 
 
-# ----------------------------------------------------------------------------
-# augmentation sur GPU (par lot)
-# ----------------------------------------------------------------------------
 def augment(x, max_rot_deg=6.0, max_scale=0.05, max_shift=0.06):
-    """x : [B,1,D,H,W] avec D = axe gauche-droite (tableaux RAS). Retournement G-D 1 fois sur 2."""
     B, dev = x.shape[0], x.device
     rv = (torch.rand(B, 3, device=dev) * 2 - 1) * math.radians(max_rot_deg)
     K = torch.zeros(B, 3, 3, device=dev)
@@ -162,7 +149,7 @@ def augment(x, max_rot_deg=6.0, max_scale=0.05, max_shift=0.06):
     t = (torch.rand(B, 3, 1, device=dev) * 2 - 1) * max_shift * 2
     theta = torch.cat([R * s, t], dim=2)
     flip = torch.rand(B, device=dev) < 0.5
-    theta[flip, 2, :] *= -1  # ligne 2 de theta <-> dimension D (gauche-droite)
+    theta[flip, 2, :] *= -1
     grid = F.affine_grid(theta, list(x.shape), align_corners=False)
     x = F.grid_sample(x, grid, padding_mode="border", align_corners=False)
     x = x * (1 + 0.1 * torch.randn(B, 1, 1, 1, 1, device=dev)) \
@@ -170,11 +157,7 @@ def augment(x, max_rot_deg=6.0, max_scale=0.05, max_shift=0.06):
     return x
 
 
-# ----------------------------------------------------------------------------
-# données
-# ----------------------------------------------------------------------------
 def load_set(base, df, proc="processed"):
-    """Charge les .npy d'un jeu de sujets -> (uids, tenseur float16 [N,1,D,H,W], labels)."""
     keep, arrs = [], []
     for _, r in df.iterrows():
         p = os.path.join(base, proc, f"{r['uid']}.npy")
@@ -207,7 +190,6 @@ def bce(y, p):
     return float(-(y * np.log(p) + (1 - y) * np.log(1 - p)).mean())
 
 
-# ----------------------------------------------------------------------------
 def run_fold(k, tr, va, X, y, args, dev, amp, out_dir):
     fdir = os.path.join(out_dir, f"fold{k}")
     os.makedirs(fdir, exist_ok=True)
@@ -298,7 +280,7 @@ def main():
     out_dir = os.path.join(args.root, "experiments", args.exp)
     os.makedirs(out_dir, exist_ok=True)
     cfg_path = os.path.join(out_dir, "config.json")
-    if args.predict_only:  # on reprend la configuration d'origine (largeur du réseau, plis)
+    if args.predict_only:
         cfg = json.load(open(cfg_path))
         args.width, args.folds = cfg["width"], cfg["folds"]
         args.arch = cfg.get("arch", "small")
@@ -316,7 +298,6 @@ def main():
     print(f"ADNI : {len(uids)} sujets (AD={int(y.sum())}, CN={int((1 - y).sum())}) | "
           f"volume {tuple(X.shape[2:])}", flush=True)
 
-    # ----- séparation par sujet (écrite une fois, relue ensuite)
     sp_path = os.path.join(out_dir, "split.csv")
     if os.path.isfile(sp_path):
         sp = pd.read_csv(sp_path).set_index("uid").loc[uids]
@@ -334,7 +315,6 @@ def main():
     test_idx = np.where(role == "test")[0]
     print(f"jeu de test interne : {len(test_idx)} sujets (jamais utilisé pour le réglage)", flush=True)
 
-    # ----- jeux externes (prédiction seulement)
     ext = {}
     for co in ("OASIS", "NACC"):
         eu, eX, ey = load_set(args.base, tab[tab["cohort"] == co], args.proc)
@@ -345,7 +325,7 @@ def main():
 
     folds = args.only_folds if args.only_folds is not None else range(args.folds)
 
-    if args.predict_only:  # prédire un jeu externe arrivé APRES l'entraînement (ex. NACC complet)
+    if args.predict_only:
         tag = "_".join(args.predict_only)
         for k in folds:
             bp = os.path.join(out_dir, f"fold{k}", "best.pt")

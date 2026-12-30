@@ -26,8 +26,6 @@ from sklearn.metrics import roc_auc_score, roc_curve
 
 
 def qc_excluded(base, min_ncc, proc="processed_v2"):
-    """Sujets exclus par la règle qualité : corrélation avec le gabarit (ncc) < min_ncc dans le journal du
-    prétraitement v2. Renvoie l'ensemble des identifiants (jamais affichés) et affiche seulement des comptes."""
     if min_ncc is None:
         return set()
     lg = pd.read_csv(os.path.join(base, proc, "preprocess_v2_log.csv"))
@@ -138,7 +136,7 @@ def main():
                 "AUC_age_seul"]].to_string(index=False))
     print(f"\ntableau complet : {outp}")
 
-    try:  # courbes ROC
+    try:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt

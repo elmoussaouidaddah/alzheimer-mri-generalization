@@ -32,7 +32,6 @@ from sklearn.pipeline import Pipeline
 
 
 def pool(a, f):
-    """Moyenne par blocs f x f x f (recadrage au multiple de f)."""
     d, h, w = (s // f * f for s in a.shape)
     a = a[:d, :h, :w].astype(np.float32)
     return a.reshape(d // f, f, h // f, f, w // f, f).mean(axis=(1, 3, 5)).ravel()

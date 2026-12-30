@@ -32,8 +32,6 @@ SETS = ["ADNI_validation_hors_pli", "ADNI_test_interne", "OASIS", "NACC"]
 
 
 def qc_excluded(base, min_ncc, proc="processed_v2"):
-    """Sujets exclus par la règle qualité : corrélation avec le gabarit (ncc) < min_ncc dans le journal du
-    prétraitement v2. Renvoie l'ensemble des identifiants (jamais affichés) et affiche seulement des comptes."""
     if min_ncc is None:
         return set()
     lg = pd.read_csv(os.path.join(base, proc, "preprocess_v2_log.csv"))
@@ -63,7 +61,6 @@ def sets_for(exp_dir):
 
 
 def reliability(y, p, nb=5):
-    """Classes d'effectifs égaux -> (proba moyenne prédite, fréquence observée, effectif)."""
     o = np.argsort(p)
     bins = np.array_split(o, nb)
     return (np.array([p[b].mean() for b in bins]), np.array([y[b].mean() for b in bins]),

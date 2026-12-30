@@ -1,11 +1,4 @@
 #!/usr/bin/env python3
-"""Agrège les résultats de plusieurs graines (moyenne ± écart-type par jeu).
-
-Usage : python3 aggregate.py --exps r18_v1 r18_v1_s1 r18_v1_s2 r18_v1_s3 r18_v1_s4 [--out r18_v1_5graines]
-Lit  <root>/results/metrics/summary_<exp>.csv (produits par evaluate.py)
-Écrit <root>/results/metrics/aggregate_<out>.csv
-Seules des métriques agrégées sont lues/écrites (aucune donnée individuelle).
-"""
 import argparse
 import os
 
@@ -36,7 +29,7 @@ def main():
 
     allr = pd.concat(frames, ignore_index=True)
     cles = ["jeu", "sous_ensemble"]
-    ordre = allr.drop_duplicates(cles)[cles]  # garde l'ordre d'origine
+    ordre = allr.drop_duplicates(cles)[cles]
     g = allr.groupby(cles, sort=False)
 
     res = g[METRIQUES].agg(["mean", "std", "min", "max"])

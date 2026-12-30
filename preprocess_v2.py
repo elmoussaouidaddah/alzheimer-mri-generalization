@@ -43,17 +43,13 @@ import pandas as pd
 import SimpleITK as sitk
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from preprocess import head_mask, load_3d  # noqa: E402  (chargement identique à la v1)
+from preprocess import head_mask, load_3d
 
-FLIP = np.diag([-1.0, -1.0, 1.0])  # RAS <-> LPS
-GRID = dict(size=128, voxel=1.5, center_ras=(0.0, -18.0, 18.0))  # boîte 192 mm autour du cerveau MNI
+FLIP = np.diag([-1.0, -1.0, 1.0])
+GRID = dict(size=128, voxel=1.5, center_ras=(0.0, -18.0, 18.0))
 
 
-# ----------------------------------------------------------------------------
-# utilitaires
-# ----------------------------------------------------------------------------
 def to_sitk(arr, affine):
-    """tableau (x,y,z) + affine RAS (nibabel) -> image SimpleITK (LPS) géométriquement identique."""
     A = np.asarray(affine, dtype=float)
     M = A[:3, :3]
     sp = np.linalg.norm(M, axis=0)
@@ -66,7 +62,6 @@ def to_sitk(arr, affine):
 
 
 def ref_grid():
-    """Image de référence 128^3 / 1,5 mm, axes (droite, antérieur, supérieur) = convention v1."""
     n, v = GRID["size"], GRID["voxel"]
     c = np.array(GRID["center_ras"], dtype=float)
     org_ras = c - v * (n - 1) / 2.0
@@ -88,7 +83,6 @@ _TPL = {}
 
 
 def get_template():
-    """Gabarit MNI152 (cerveau) 1 mm et masque : fournis avec nilearn, sans réseau."""
     if not _TPL:
         from nilearn import datasets
         t = datasets.load_mni152_template(resolution=1)
@@ -108,9 +102,6 @@ def _init_worker():
     sitk.ProcessObject.SetGlobalDefaultNumberOfThreads(1)
 
 
-# ----------------------------------------------------------------------------
-# A. N4
-# ----------------------------------------------------------------------------
 def n4_one(args):
     uid, src, dst = args
     t0 = time.time()
@@ -137,9 +128,6 @@ def n4_one(args):
         return uid, "erreur", f"N4 {type(e).__name__}: {str(e)[:80]}", time.time() - t0
 
 
-# ----------------------------------------------------------------------------
-# B. HD-BET
-# ----------------------------------------------------------------------------
 def run_hdbet(in_dir, out_dir, device, no_tta, home):
     exe = shutil.which("hd-bet")
     if exe is None:
@@ -149,16 +137,13 @@ def run_hdbet(in_dir, out_dir, device, no_tta, home):
     cmd = [exe, "-i", in_dir, "-o", out_dir, "--save_bet_mask", "-device", device]
     if no_tta:
         cmd.append("--disable_tta")
-    env = dict(os.environ, HOME=home)  # poids HD-BET gardés sur le volume
+    env = dict(os.environ, HOME=home)
     r = subprocess.run(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if r.returncode != 0:
         print(r.stdout[-1500:], flush=True)
         raise SystemExit(f"hd-bet a échoué (code {r.returncode})")
 
 
-# ----------------------------------------------------------------------------
-# C. recalage + rééchantillonnage + normalisation
-# ----------------------------------------------------------------------------
 def _register(fixed2, moving2, mode):
     rigid = sitk.Euler3DTransform()
     init = sitk.CenteredTransformInitializer(fixed2, moving2, rigid, mode)
@@ -174,7 +159,7 @@ def _register(fixed2, moving2, mode):
         R.SetShrinkFactorsPerLevel(shrink)
         R.SetSmoothingSigmasPerLevel(sigma)
         R.SmoothingSigmasAreSpecifiedInPhysicalUnitsOn()
-        R.SetInitialTransform(initial, inPlace=True)  # 'initial' est optimisé sur place
+        R.SetInitialTransform(initial, inPlace=True)
         R.Execute(fixed2, moving2)
         return initial
 
@@ -213,7 +198,7 @@ def register_one(args):
             d = _dice(wm, T["mask_grid"])
             if best is None or d > best[0]:
                 best = (d, tx, wm)
-            if best[0] >= 0.80:  # bon recalage : inutile d'essayer l'autre initialisation
+            if best[0] >= 0.80:
                 break
         dice, tx, wm = best
         data = sitk.GetArrayFromImage(sitk.Resample(img, ref, tx, sitk.sitkLinear, 0.0)).transpose(2, 1, 0)
@@ -226,7 +211,7 @@ def register_one(args):
         data = np.clip(data, lo, hi)
         mu, sd = data[wm].mean(), data[wm].std() + 1e-6
         vol = ((data - mu) / sd).astype(np.float32)
-        vol[~wm] = (lo - mu) / sd  # fond = valeur basse constante (convention v1)
+        vol[~wm] = (lo - mu) / sd
         if not np.isfinite(vol).all():
             raise ValueError("valeurs non finies")
         both = wm & T["mask_grid"]
@@ -240,9 +225,6 @@ def register_one(args):
         return uid, "erreur", f"recalage {type(e).__name__}: {str(e)[:80]}", time.time() - t0, np.nan, np.nan, np.nan
 
 
-# ----------------------------------------------------------------------------
-# contrôle visuel
-# ----------------------------------------------------------------------------
 def save_qc(outdir, base_out, uids):
     import matplotlib
     matplotlib.use("Agg")
@@ -268,7 +250,6 @@ def save_qc(outdir, base_out, uids):
         plt.close(fig)
 
 
-# ----------------------------------------------------------------------------
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="DATA")
@@ -299,7 +280,7 @@ def main():
             todo.append((r["uid"], src))
     print(f"sujets dans le tableau : {len(tab)} | à traiter : {len(todo)} | workers : {a.workers} "
           f"| lot : {a.chunk}", flush=True)
-    get_template()  # échoue tôt si nilearn est absent
+    get_template()
     rows, t_all = [], time.time()
     os.makedirs(out_dir, exist_ok=True)
 
@@ -342,7 +323,7 @@ def main():
 
     log = pd.DataFrame(rows, columns=["uid", "status", "detail", "seconds", "dice", "ncc", "volume_L"])
     lp = os.path.join(out_dir, "preprocess_v2_log.csv")
-    if os.path.isfile(lp):  # on garde l'historique des lots précédents
+    if os.path.isfile(lp):
         old = pd.read_csv(lp)
         log = pd.concat([old[~old["uid"].isin(log["uid"])], log], ignore_index=True)
     log["a_verifier"] = (log["status"] == "ok") & (log["dice"] < a.dice_min)

@@ -77,7 +77,7 @@ def main():
                 out[f"age {lab}"] = (ab == lab).to_numpy()
             return out
 
-        if name == "ADNI_validation_hors_pli":  # un découpage par graine : AUC par graine puis moyenne
+        if name == "ADNI_validation_hors_pli":
             per = {}
             for s in S:
                 d = s[name]
@@ -91,7 +91,7 @@ def main():
                 rows.append(dict(jeu=name, sous_groupe=lab, n=int(x[:, 1].mean()), n_AD=int(x[:, 2].mean()),
                                  auc=x[:, 0].mean(), ic_bas=np.nan, ic_haut=np.nan,
                                  ecart_type_graines=x[:, 0].std(ddof=1) if len(x) > 1 else np.nan))
-        else:  # mêmes sujets pour toutes les graines : AUC de la probabilité moyenne + bootstrap
+        else:
             idx = S[0][name].index
             idx = idx[~idx.isin(excl)]
             y_all = S[0][name].loc[idx, "label"].to_numpy().astype(int)

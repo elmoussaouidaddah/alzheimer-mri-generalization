@@ -1,6 +1,4 @@
 #!/bin/bash
-# Entraine le reseau compact (memes reglages que v2) sur processed_v2_nobet, seeds 0 a 4.
-# Lancer depuis la racine du depot :  nohup bash run_nobet_seeds.sh > train_nobet.log 2>&1 &
 cd "$(dirname "$0")" || exit 1
 for s in 0 1 2 3 4; do
   name=v2nb_r18

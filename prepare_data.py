@@ -36,12 +36,8 @@ import zipfile
 
 import pandas as pd
 
-# ----------------------------------------------------------------------------
-# utilitaires
-# ----------------------------------------------------------------------------
 
 def find_dir(base, name):
-    """Trouve base/<name> sans tenir compte de la casse (ADNI vs nacc vs oasis)."""
     if not os.path.isdir(base):
         return None
     for d in os.listdir(base):
@@ -81,14 +77,10 @@ def say(msg=""):
     print(msg, flush=True)
 
 
-# ----------------------------------------------------------------------------
-# ADNI
-# ----------------------------------------------------------------------------
 VISIT_RANK = {"sc": 0, "bl": 0, "scmri": 0, "m06": 1, "m12": 2}
 
 
 def adni_desc_rank(d):
-    """Plus petit = meilleur. Prefere les images pre-traitees completes."""
     d = str(d)
     if "Scaled_2" in d:
         return 90
@@ -175,10 +167,6 @@ def process_adni(base, dry):
     return out
 
 
-# ----------------------------------------------------------------------------
-# OASIS
-# ----------------------------------------------------------------------------
-
 def process_oasis(base, dry, cdr_ad_min):
     od = find_dir(os.path.join(base, "raw_zips"), "oasis")
     if not od:
@@ -242,9 +230,6 @@ def process_oasis(base, dry, cdr_ad_min):
     return out
 
 
-# ----------------------------------------------------------------------------
-# NACC
-# ----------------------------------------------------------------------------
 T1_YES = re.compile(r"MPRAGE|T1W|IRFSPGR|BRAVO|SPGR|T1_|MPR", re.I)
 T1_NO = re.compile(r"FLAIR|SWI|T2|DWI|DTI|PHA|MIP|MAG|LOCALIZER|SCOUT", re.I)
 
@@ -303,7 +288,6 @@ def process_nacc(base, dry, nacc_csv_name):
     c = c.groupby("NACCID", as_index=False).first()
     say(f"[NACC] sujets AD/CN avec une session IRM presente : {len(c)}")
 
-    # age / sexe (optionnel)
     c["age"], c["sex"] = None, None
     inv = os.path.join(nd, "investigator_nacc75.csv")
     if os.path.isfile(inv) and "NACCVNUM" in c.columns:
@@ -330,7 +314,7 @@ def process_nacc(base, dry, nacc_csv_name):
                 c["age"] = c["_age"]
                 if sexcol:
                     c["sex"] = pd.to_numeric(c["_sex"], errors="coerce").map({1: "M", 2: "F"})
-        except Exception as e:  # age/sexe facultatifs
+        except Exception as e:
             say(f"[NACC] age/sexe non lus ({type(e).__name__})")
 
     out = pd.DataFrame(dict(
@@ -360,9 +344,6 @@ def process_nacc(base, dry, nacc_csv_name):
     return out
 
 
-# ----------------------------------------------------------------------------
-# ecriture + resume
-# ----------------------------------------------------------------------------
 COLS = ["uid", "cohort", "group", "label", "age", "sex", "image_path"]
 
 
